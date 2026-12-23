@@ -1692,9 +1692,18 @@ legend {
   border-color: var(--ansi-light-cyan);
 }
 
+.mobile-workflow-nav,
+.mobile-next,
+.mobile-effects-toggle {
+  display: none;
+}
+
 @media (max-width: 900px) {
   main {
+    display: flex;
+    flex-direction: column;
     min-height: 100vh;
+    padding-bottom: calc(4.6rem + env(safe-area-inset-bottom, 0px));
     border-inline: 0;
   }
 
@@ -1705,12 +1714,14 @@ legend {
   }
 
   .section-heading {
+    order: 2;
     margin: 0.75rem;
   }
 
   .preview-dock {
     position: sticky;
     z-index: 10;
+    order: 1;
     top: env(safe-area-inset-top, 0);
     padding: 0.55rem 0.7rem 0.5rem;
     background: rgba(0, 0, 0, 0.96);
@@ -1731,9 +1742,114 @@ legend {
     width: calc(100% - 1.5rem);
   }
 
+  .crop-controls {
+    order: 3;
+  }
+
+  .glitch-rack {
+    order: 4;
+  }
+
   .control-rail {
+    order: 5;
     margin-top: 0.75rem;
     border-left: 0;
+  }
+
+  .mobile-workflow-panel[data-mobile-active="false"] {
+    display: none !important;
+  }
+
+  .control-rail:not([data-mobile-panel-active="print"]) > .notice:not(.error) {
+    display: none;
+  }
+
+  .control-rail[data-mobile-panel-active="photo"] {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+
+  .control-rail[data-mobile-panel-active="photo"] > .notice.error {
+    margin: 0.75rem;
+  }
+
+  .mobile-workflow-nav {
+    position: fixed;
+    z-index: 15;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.25rem;
+    padding: 0.35rem 0.35rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
+    background:
+      repeating-linear-gradient(
+        90deg,
+        rgba(255, 85, 255, 0.16) 0 3px,
+        transparent 3px 6px
+      ),
+      var(--ansi-blue);
+    border-top: 3px ridge var(--ansi-light-cyan);
+    box-shadow:
+      0 -0.3rem 0 var(--ansi-black),
+      0 -0.45rem 1rem rgba(85, 255, 255, 0.35);
+  }
+
+  .mobile-workflow-nav button {
+    display: grid;
+    min-width: 0;
+    min-height: 3.35rem;
+    padding: 0.3rem 0.15rem;
+    place-items: center;
+    gap: 0.05rem;
+    color: var(--ansi-light-cyan);
+    background: var(--ansi-black);
+    border: 2px outset var(--ansi-light-gray);
+    box-shadow: none;
+    font-size: 0.65rem;
+    line-height: 1;
+  }
+
+  .mobile-workflow-nav button span {
+    color: var(--ansi-yellow);
+    font-size: 0.55rem;
+  }
+
+  .mobile-workflow-nav button[aria-pressed="true"] {
+    color: var(--ansi-white);
+    background: var(--ansi-magenta);
+    border-color: var(--ansi-white);
+    box-shadow:
+      inset 0 0 0 1px var(--ansi-black),
+      0 0 0.55rem var(--ansi-light-magenta);
+    text-shadow: 0 0 0.35rem var(--ansi-white);
+  }
+
+  .mobile-next {
+    display: block;
+    width: 100%;
+    min-height: 3rem;
+    margin-top: 0.7rem;
+    color: var(--ansi-black);
+    background: var(--ansi-light-green);
+    border-color: var(--ansi-white);
+    box-shadow: 0 0 0.65rem rgba(85, 255, 85, 0.55);
+  }
+
+  .mobile-effects-toggle {
+    display: block;
+    min-height: 2.2rem;
+    margin-left: auto;
+    color: var(--ansi-black);
+    background: var(--ansi-light-cyan);
+    font-size: 0.62rem;
+  }
+
+  .glitch-body[data-mobile-expanded="false"] {
+    display: none;
   }
 }
 
@@ -1789,6 +1905,7 @@ legend {
   }
 
   .section-heading {
+    display: grid;
     margin: 0.65rem;
     padding: 0.55rem;
   }
@@ -1802,7 +1919,7 @@ legend {
   }
 
   .section-heading p {
-    font-size: 0.62rem;
+    display: none;
   }
 
   .photo-actions {
@@ -1897,6 +2014,15 @@ legend {
     margin-top: 0.65rem;
   }
 
+  .glitch-heading {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .glitch-heading p {
+    display: none;
+  }
+
   .control-rail {
     margin-top: 0.65rem;
     padding: 0 0.65rem calc(1rem + env(safe-area-inset-bottom, 0px));
@@ -1905,6 +2031,10 @@ legend {
 
   .control-rail > section {
     padding-block: 0.75rem;
+  }
+
+  .rail-heading p {
+    display: none;
   }
 
   .camera-backdrop,
@@ -1937,11 +2067,11 @@ legend {
 
 @media (max-width: 900px) and (max-height: 500px) {
   html {
-    scroll-padding-top: 55dvh;
+    scroll-padding-top: 42dvh;
   }
 
   .mosaic-stage {
-    --preview-max-height: 36dvh;
+    --preview-max-height: 26dvh;
   }
 
   .empty-stage {
@@ -1962,16 +2092,16 @@ legend {
   }
 
   .preview-dock {
-    padding-block: 0.4rem;
+    padding-block: 0.3rem;
   }
 
   .preview-toolbar {
-    margin-top: 0.3rem;
+    margin-top: 0.2rem;
   }
 
   .preview-toolbar .segmented button {
-    min-height: 2.15rem;
-    padding-block: 0.25rem;
+    min-height: 1.9rem;
+    padding-block: 0.15rem;
   }
 }
 
