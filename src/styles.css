@@ -1693,12 +1693,46 @@ legend {
 }
 
 @media (max-width: 900px) {
+  main {
+    min-height: 100vh;
+    border-inline: 0;
+  }
+
   .workspace {
+    display: contents;
     border-right: 0;
     border-bottom: 2px ridge var(--ansi-light-cyan);
   }
 
+  .section-heading {
+    margin: 0.75rem;
+  }
+
+  .preview-dock {
+    position: sticky;
+    z-index: 10;
+    top: env(safe-area-inset-top, 0);
+    padding: 0.55rem 0.7rem 0.5rem;
+    background: rgba(0, 0, 0, 0.96);
+    border-block: 2px ridge var(--ansi-light-cyan);
+    box-shadow: 0 0.45rem 1rem rgba(0, 0, 0, 0.88);
+  }
+
+  .preview-toolbar {
+    justify-content: center;
+  }
+
+  .preview-meta {
+    display: none;
+  }
+
+  .crop-controls,
+  .glitch-rack {
+    width: calc(100% - 1.5rem);
+  }
+
   .control-rail {
+    margin-top: 0.75rem;
     border-left: 0;
   }
 }
@@ -1724,6 +1758,8 @@ legend {
 @media (max-width: 650px) {
   .app-header {
     grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.45rem 0.65rem;
+    padding: 0.5rem 0.65rem;
   }
 
   .privacy-note {
@@ -1731,7 +1767,211 @@ legend {
   }
 
   .scene-ticker {
-    grid-column: 1 / -1;
+    display: none;
+  }
+
+  .release-tag {
+    display: none;
+  }
+
+  .app-header h1 {
+    overflow: hidden;
+    font-size: clamp(0.92rem, 4.2vw, 1.15rem);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app-header p {
+    overflow: hidden;
+    font-size: 0.58rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .section-heading {
+    margin: 0.65rem;
+    padding: 0.55rem;
+  }
+
+  .section-heading > div:first-child {
+    gap: 0.5rem;
+  }
+
+  .section-heading h2 {
+    font-size: 0.82rem;
+  }
+
+  .section-heading p {
+    font-size: 0.62rem;
+  }
+
+  .photo-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.45rem;
+  }
+
+  .photo-actions button {
+    min-height: 2.75rem;
+  }
+
+  .mosaic-stage {
+    max-height: 55vh;
+    border-width: 3px;
+    box-shadow:
+      3px 3px 0 var(--ansi-magenta),
+      -2px -2px 0 var(--ansi-cyan),
+      0 0 12px rgba(85, 255, 255, 0.42);
+  }
+
+  .empty-stage {
+    max-width: 22rem;
+    padding: clamp(0.65rem, 4vw, 1.25rem);
+  }
+
+  .empty-grid {
+    width: clamp(4.25rem, 22vw, 6rem);
+  }
+
+  .empty-stage h3 {
+    margin-top: 0.65rem;
+    font-size: 0.72rem;
+  }
+
+  .empty-stage p {
+    font-size: 0.62rem;
+    line-height: 1.35;
+  }
+
+  .preview-toolbar {
+    align-items: center;
+    flex-direction: row;
+    gap: 0.45rem;
+    margin-top: 0.45rem;
+  }
+
+  .preview-toolbar .segmented {
+    display: grid;
+    width: 100%;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .preview-toolbar .segmented button {
+    min-height: 2.5rem;
+  }
+
+  .crop-controls {
+    width: calc(100% - 1.3rem);
+    margin-top: 0.65rem;
+  }
+
+  .framing-mode {
+    gap: 0.55rem;
+  }
+
+  .framing-mode .segmented {
+    display: grid;
+    width: 100%;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .framing-mode .segmented button,
+  .effect-grid button,
+  .glitch-controls button,
+  .orientation-switch button,
+  .thermal-preview-launch,
+  .printer-actions button,
+  .print-button {
+    min-height: 2.75rem;
+  }
+
+  .scale-handle {
+    width: 1.35rem;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    min-height: 1.35rem;
+  }
+
+  .glitch-rack {
+    width: calc(100% - 1.3rem);
+    margin-top: 0.65rem;
+  }
+
+  .control-rail {
+    margin-top: 0.65rem;
+    padding: 0 0.65rem calc(1rem + env(safe-area-inset-bottom, 0px));
+    border-top: 2px ridge var(--ansi-light-cyan);
+  }
+
+  .control-rail > section {
+    padding-block: 0.75rem;
+  }
+
+  .camera-backdrop,
+  .thermal-preview-backdrop {
+    padding: 0.5rem;
+  }
+
+  .camera-dialog,
+  .thermal-preview-dialog {
+    max-height: calc(100dvh - 1rem);
+    padding: 0.65rem;
+    overflow: auto;
+    box-shadow:
+      0.35rem 0.35rem 0 var(--ansi-magenta),
+      0 0 14px var(--ansi-light-cyan);
+  }
+
+  .camera-screen {
+    min-height: 12rem;
+  }
+
+  .thermal-preview-dialog {
+    max-height: calc(100dvh - 1rem);
+  }
+
+  .thermal-preview-canvas-frame canvas {
+    max-height: 52dvh;
+  }
+}
+
+@media (max-width: 900px) and (max-height: 500px) {
+  html {
+    scroll-padding-top: 55dvh;
+  }
+
+  .mosaic-stage {
+    --preview-max-height: 36dvh;
+  }
+
+  .empty-stage {
+    padding: 0.45rem;
+  }
+
+  .empty-grid {
+    width: 4.5rem;
+  }
+
+  .empty-stage h3 {
+    margin-top: 0.35rem;
+    font-size: 0.66rem;
+  }
+
+  .empty-stage p {
+    display: none;
+  }
+
+  .preview-dock {
+    padding-block: 0.4rem;
+  }
+
+  .preview-toolbar {
+    margin-top: 0.3rem;
+  }
+
+  .preview-toolbar .segmented button {
+    min-height: 2.15rem;
+    padding-block: 0.25rem;
   }
 }
 
