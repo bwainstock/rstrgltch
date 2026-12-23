@@ -1036,143 +1036,145 @@ export default function App() {
             </div>
           </div>
 
-          <div
-            ref={stageRef}
-            className={`mosaic-stage ${photo ? "has-photo" : ""}`}
-            style={{
-              aspectRatio: `${mosaicWidth} / ${mosaicHeight}`,
-              width: `min(100%, 68rem, ${(55 * mosaicWidth) / mosaicHeight}vh)`,
-            }}
-          >
-            {photo ? (
-              <>
-                <canvas
-                  ref={previewCanvasRef}
-                  aria-label={
-                    previewMode === "thermal"
-                      ? `Black-and-white thermal preview of the ${gridCount}-label photo`
-                      : `Photo framed across ${gridCount} labels`
-                  }
-                />
-                {previewMode === "photo" && transformBounds ? (
+          <div className="preview-dock">
+            <div
+              ref={stageRef}
+              className={`mosaic-stage ${photo ? "has-photo" : ""}`}
+              style={{
+                aspectRatio: `${mosaicWidth} / ${mosaicHeight}`,
+                width: `min(100%, 68rem, calc(var(--preview-max-height, 55vh) * ${mosaicWidth / mosaicHeight}))`,
+              }}
+            >
+              {photo ? (
+                <>
+                  <canvas
+                    ref={previewCanvasRef}
+                    aria-label={
+                      previewMode === "thermal"
+                        ? `Black-and-white thermal preview of the ${gridCount}-label photo`
+                        : `Photo framed across ${gridCount} labels`
+                    }
+                  />
+                  {previewMode === "photo" && transformBounds ? (
+                    <div
+                      className="photo-transform-box"
+                      role="group"
+                      aria-label="Photo transform"
+                      style={{
+                        left: transformBounds.left,
+                        top: transformBounds.top,
+                        width: transformBounds.width,
+                        height: transformBounds.height,
+                      }}
+                      onPointerDown={beginPhotoMove}
+                      onPointerMove={updatePhotoTransform}
+                      onPointerUp={finishPhotoTransform}
+                      onPointerCancel={finishPhotoTransform}
+                    >
+                      {(
+                        [
+                          ["north-west", -1, -1],
+                          ["north-east", 1, -1],
+                          ["south-west", -1, 1],
+                          ["south-east", 1, 1],
+                        ] as const
+                      ).map(([corner, directionX, directionY]) => (
+                        <button
+                          type="button"
+                          key={corner}
+                          className={`scale-handle ${corner}`}
+                          aria-label={`Scale photo from ${corner}`}
+                          onPointerDown={(event) =>
+                            beginPhotoScale(event, directionX, directionY)
+                          }
+                          onKeyDown={(event) => {
+                            if (event.key === "ArrowUp" || event.key === "ArrowRight") {
+                              event.preventDefault();
+                              nudgePhotoScale(0.05);
+                            }
+                            if (event.key === "ArrowDown" || event.key === "ArrowLeft") {
+                              event.preventDefault();
+                              nudgePhotoScale(-0.05);
+                            }
+                          }}
+                        />
+                      ))}
+                    </div>
+                  ) : null}
                   <div
-                    className="photo-transform-box"
-                    role="group"
-                    aria-label="Photo transform"
+                    className="tile-overlay"
+                    aria-hidden="true"
                     style={{
-                      left: transformBounds.left,
-                      top: transformBounds.top,
-                      width: transformBounds.width,
-                      height: transformBounds.height,
+                      gridTemplateColumns: `repeat(${gridColumns}, 1fr)`,
+                      gridTemplateRows: `repeat(${gridRows}, 1fr)`,
                     }}
-                    onPointerDown={beginPhotoMove}
-                    onPointerMove={updatePhotoTransform}
-                    onPointerUp={finishPhotoTransform}
-                    onPointerCancel={finishPhotoTransform}
                   >
-                    {(
-                      [
-                        ["north-west", -1, -1],
-                        ["north-east", 1, -1],
-                        ["south-west", -1, 1],
-                        ["south-east", 1, 1],
-                      ] as const
-                    ).map(([corner, directionX, directionY]) => (
-                      <button
-                        type="button"
-                        key={corner}
-                        className={`scale-handle ${corner}`}
-                        aria-label={`Scale photo from ${corner}`}
-                        onPointerDown={(event) =>
-                          beginPhotoScale(event, directionX, directionY)
-                        }
-                        onKeyDown={(event) => {
-                          if (event.key === "ArrowUp" || event.key === "ArrowRight") {
-                            event.preventDefault();
-                            nudgePhotoScale(0.05);
-                          }
-                          if (event.key === "ArrowDown" || event.key === "ArrowLeft") {
-                            event.preventDefault();
-                            nudgePhotoScale(-0.05);
-                          }
+                    {Array.from({ length: gridCount }, (_, index) => (
+                      <span
+                        key={index}
+                        style={{
+                          borderRight:
+                            (index + 1) % gridColumns === 0 ? 0 : undefined,
+                          borderBottom:
+                            index >= gridCount - gridColumns ? 0 : undefined,
                         }}
-                      />
+                      >
+                        {index + 1}
+                      </span>
                     ))}
                   </div>
-                ) : null}
-                <div
-                  className="tile-overlay"
-                  aria-hidden="true"
-                  style={{
-                    gridTemplateColumns: `repeat(${gridColumns}, 1fr)`,
-                    gridTemplateRows: `repeat(${gridRows}, 1fr)`,
-                  }}
-                >
-                  {Array.from({ length: gridCount }, (_, index) => (
-                    <span
-                      key={index}
-                      style={{
-                        borderRight:
-                          (index + 1) % gridColumns === 0 ? 0 : undefined,
-                        borderBottom:
-                          index >= gridCount - gridColumns ? 0 : undefined,
-                      }}
-                    >
-                      {index + 1}
-                    </span>
-                  ))}
+                  <i className="registration-mark top-left" />
+                  <i className="registration-mark top-right" />
+                  <i className="registration-mark bottom-left" />
+                  <i className="registration-mark bottom-right" />
+                </>
+              ) : (
+                <div className="empty-stage">
+                  <div
+                    className="empty-grid"
+                    aria-hidden="true"
+                    style={{
+                      gridTemplateColumns: `repeat(${gridColumns}, 1fr)`,
+                    }}
+                  >
+                    {Array.from({ length: gridCount }, (_, index) => (
+                      <span key={index}>{index + 1}</span>
+                    ))}
+                  </div>
+                  <h3>Start with a camera shot or image file</h3>
+                  <p>Fill the grid edge-to-edge or fit the whole photo, then scale and position it.</p>
                 </div>
-                <i className="registration-mark top-left" />
-                <i className="registration-mark top-right" />
-                <i className="registration-mark bottom-left" />
-                <i className="registration-mark bottom-right" />
-              </>
-            ) : (
-              <div className="empty-stage">
-                <div
-                  className="empty-grid"
-                  aria-hidden="true"
-                  style={{
-                    gridTemplateColumns: `repeat(${gridColumns}, 1fr)`,
-                  }}
-                >
-                  {Array.from({ length: gridCount }, (_, index) => (
-                    <span key={index}>{index + 1}</span>
-                  ))}
-                </div>
-                <h3>Start with a camera shot or image file</h3>
-                <p>Fill the grid edge-to-edge or fit the whole photo, then scale and position it.</p>
-              </div>
-            )}
-          </div>
-
-          <div className="preview-toolbar">
-            <div className="segmented" aria-label="Preview type">
-              <button
-                type="button"
-                aria-pressed={previewMode === "photo"}
-                onClick={() => setPreviewMode("photo")}
-                disabled={!photo}
-              >
-                Photo
-              </button>
-              <button
-                type="button"
-                aria-pressed={previewMode === "thermal"}
-                onClick={() => setPreviewMode("thermal")}
-                disabled={!photo}
-              >
-                Thermal preview
-              </button>
+              )}
             </div>
-            {photo ? (
-              <div className="preview-meta">
-                <span>DRAG PHOTO // PULL CORNER NODES TO SCALE</span>
-                <span>
-                  {photo.name} · {photo.image.naturalWidth} × {photo.image.naturalHeight}
-                </span>
+
+            <div className="preview-toolbar">
+              <div className="segmented" aria-label="Preview type">
+                <button
+                  type="button"
+                  aria-pressed={previewMode === "photo"}
+                  onClick={() => setPreviewMode("photo")}
+                  disabled={!photo}
+                >
+                  Photo
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={previewMode === "thermal"}
+                  onClick={() => setPreviewMode("thermal")}
+                  disabled={!photo}
+                >
+                  Thermal preview
+                </button>
               </div>
-            ) : null}
+              {photo ? (
+                <div className="preview-meta">
+                  <span>DRAG PHOTO // PULL CORNER NODES TO SCALE</span>
+                  <span>
+                    {photo.name} · {photo.image.naturalWidth} × {photo.image.naturalHeight}
+                  </span>
+                </div>
+              ) : null}
+            </div>
           </div>
 
           <div className="crop-controls">
