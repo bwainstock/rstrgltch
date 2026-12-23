@@ -278,6 +278,18 @@ function drawThermalMosaic(
   });
 }
 
+function fitDimensionsWithinMaximum(
+  width: number,
+  height: number,
+  maximum: number,
+): { width: number; height: number } {
+  const scale = Math.min(1, maximum / Math.max(width, height));
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
+}
+
 function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
@@ -487,6 +499,20 @@ export default function App() {
   const mosaicWidth = design.width * gridColumns;
   const mosaicHeight = design.height * gridRows;
   const mosaicAspect = mosaicWidth / mosaicHeight;
+  const thermalPreviewSize = useMemo(
+    () =>
+      fitDimensionsWithinMaximum(
+        designPixels.width * gridColumns,
+        designPixels.height * gridRows,
+        1800,
+      ),
+    [
+      designPixels.height,
+      designPixels.width,
+      gridColumns,
+      gridRows,
+    ],
+  );
   const preparedPhoto = useMemo(
     () =>
       photo
@@ -613,10 +639,16 @@ export default function App() {
   useEffect(() => {
     const canvas = previewCanvasRef.current;
     if (!canvas || !preparedPhoto || tiles.length !== gridCount) return;
-    const targetAspect = mosaicAspect;
-    const maximum = 900;
-    canvas.width = targetAspect >= 1 ? maximum : Math.round(maximum * targetAspect);
-    canvas.height = targetAspect >= 1 ? Math.round(maximum / targetAspect) : maximum;
+    if (previewMode === "photo") {
+      const maximum = 900;
+      canvas.width =
+        mosaicAspect >= 1 ? maximum : Math.round(maximum * mosaicAspect);
+      canvas.height =
+        mosaicAspect >= 1 ? Math.round(maximum / mosaicAspect) : maximum;
+    } else {
+      canvas.width = thermalPreviewSize.width;
+      canvas.height = thermalPreviewSize.height;
+    }
     const context = canvas.getContext("2d");
     if (!context) return;
     context.fillStyle = "#ffffff";
@@ -676,6 +708,8 @@ export default function App() {
     preparedPhoto,
     previewMode,
     renderedTiles,
+    thermalPreviewSize.height,
+    thermalPreviewSize.width,
     threshold,
     tiles,
   ]);
@@ -690,18 +724,12 @@ export default function App() {
       return;
     }
     try {
-      const nativeWidth = designPixels.width * gridColumns;
-      const nativeHeight = designPixels.height * gridRows;
-      const displayScale = Math.min(
-        1,
-        1800 / Math.max(nativeWidth, nativeHeight),
-      );
       drawThermalMosaic(
         canvas,
         renderedTiles,
         orientation,
-        Math.max(1, Math.round(nativeWidth * displayScale)),
-        Math.max(1, Math.round(nativeHeight * displayScale)),
+        thermalPreviewSize.width,
+        thermalPreviewSize.height,
         gridColumns,
         gridRows,
         { threshold, dither, invert },
@@ -713,8 +741,6 @@ export default function App() {
       );
     }
   }, [
-    designPixels.height,
-    designPixels.width,
     dither,
     gridColumns,
     gridCount,
@@ -722,6 +748,8 @@ export default function App() {
     invert,
     orientation,
     renderedTiles,
+    thermalPreviewSize.height,
+    thermalPreviewSize.width,
     thermalPreviewOpen,
     threshold,
   ]);
