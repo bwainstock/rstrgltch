@@ -67,6 +67,8 @@ interface Notice {
   message: string;
 }
 
+type MobilePanel = "photo" | "labels" | "tone" | "print";
+
 interface CameraDialogProps {
   onCapture: (blob: Blob) => Promise<void>;
   onClose: () => void;
@@ -485,6 +487,8 @@ export default function App() {
   const [printProgress, setPrintProgress] = useState(0);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
+  const [mobilePanel, setMobilePanel] = useState<MobilePanel>("photo");
+  const [mobileEffectsOpen, setMobileEffectsOpen] = useState(false);
 
   const media = LABEL_PRESETS.find((preset) => preset.id === mediaId) ?? LABEL_PRESETS[1];
   const deferredFrame = useDeferredValue(frame);
@@ -775,6 +779,7 @@ export default function App() {
       setPhoto({ image, name, url });
       setFrame({ mode: "fill", focusX: 0.5, focusY: 0.5, scale: 1 });
       setPreviewMode("photo");
+      setMobilePanel("photo");
       setNotice({ kind: "success", message: `${name} is ready to tile.` });
     } catch (error) {
       URL.revokeObjectURL(url);
@@ -796,6 +801,14 @@ export default function App() {
 
   function setFramingMode(mode: FramingMode) {
     setFrame({ mode, focusX: 0.5, focusY: 0.5, scale: 1 });
+  }
+
+  function selectMobilePanel(panel: MobilePanel) {
+    setMobilePanel(panel);
+    window.requestAnimationFrame(() => {
+      const header = document.querySelector<HTMLElement>(".app-header");
+      window.scrollTo({ top: header?.offsetHeight ?? 0, behavior: "auto" });
+    });
   }
 
   function mutateGlitch() {
@@ -1036,7 +1049,12 @@ export default function App() {
 
       <main>
         <section className="workspace" aria-labelledby="photo-heading">
-          <div className="section-heading">
+          <div
+            id="mobile-panel-photo"
+            className="section-heading mobile-workflow-panel"
+            data-mobile-panel="photo"
+            data-mobile-active={mobilePanel === "photo"}
+          >
             <div>
               <span data-step="01">1</span>
               <div>
@@ -1205,7 +1223,11 @@ export default function App() {
             </div>
           </div>
 
-          <div className="crop-controls">
+          <div
+            className="crop-controls mobile-workflow-panel"
+            data-mobile-panel="photo"
+            data-mobile-active={mobilePanel === "photo"}
+          >
             <div className="framing-mode">
               <span>Image sizing</span>
               <div className="segmented" aria-label="Image sizing">
@@ -1296,65 +1318,96 @@ export default function App() {
             </button>
           </div>
 
-          <section className="glitch-rack" aria-labelledby="glitch-heading">
+          <section
+            className="glitch-rack mobile-workflow-panel"
+            aria-labelledby="glitch-heading"
+            data-mobile-panel="photo"
+            data-mobile-active={mobilePanel === "photo"}
+          >
             <div className="glitch-heading">
               <div>
                 <span>FX-RACK.01</span>
                 <h3 id="glitch-heading">GLITCH MODULE</h3>
               </div>
               <p>Deterministic corruption. Preview and print use the same seed.</p>
-            </div>
-            <div className="effect-grid" role="group" aria-label="Glitch effect">
-              {(
-                [
-                  ["none", "CLEAN"],
-                  ["scanline-shred", "SCANLINE SHRED"],
-                  ["data-blocks", "DATA BLOCKS"],
-                  ["bit-crush", "BIT CRUSH"],
-                  ["channel-slip", "CHANNEL SLIP"],
-                ] as const
-              ).map(([effect, label]) => (
-                <button
-                  type="button"
-                  key={effect}
-                  aria-pressed={glitchEffect === effect}
-                  onClick={() => setGlitchEffect(effect)}
-                  disabled={!photo}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="glitch-controls">
-              <label>
-                <span>INTENSITY</span>
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.05"
-                  value={glitchIntensity}
-                  disabled={!photo || glitchEffect === "none"}
-                  onChange={(event) =>
-                    setGlitchIntensity(Number(event.target.value))
-                  }
-                />
-                <output>{Math.round(glitchIntensity * 100)}%</output>
-              </label>
               <button
                 type="button"
-                onClick={mutateGlitch}
-                disabled={!photo || glitchEffect === "none"}
+                className="mobile-effects-toggle"
+                aria-expanded={mobileEffectsOpen}
+                onClick={() => setMobileEffectsOpen((current) => !current)}
               >
-                MUTATE PATTERN
+                {mobileEffectsOpen ? "Hide effects" : "Effects"}
               </button>
-              <code>SEED:{glitchSeed.toString(16).padStart(8, "0").toUpperCase()}</code>
             </div>
+            <div
+              className="glitch-body"
+              data-mobile-expanded={mobileEffectsOpen}
+            >
+              <div className="effect-grid" role="group" aria-label="Glitch effect">
+                {(
+                  [
+                    ["none", "CLEAN"],
+                    ["scanline-shred", "SCANLINE SHRED"],
+                    ["data-blocks", "DATA BLOCKS"],
+                    ["bit-crush", "BIT CRUSH"],
+                    ["channel-slip", "CHANNEL SLIP"],
+                  ] as const
+                ).map(([effect, label]) => (
+                  <button
+                    type="button"
+                    key={effect}
+                    aria-pressed={glitchEffect === effect}
+                    onClick={() => setGlitchEffect(effect)}
+                    disabled={!photo}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="glitch-controls">
+                <label>
+                  <span>INTENSITY</span>
+                  <input
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    value={glitchIntensity}
+                    disabled={!photo || glitchEffect === "none"}
+                    onChange={(event) =>
+                      setGlitchIntensity(Number(event.target.value))
+                    }
+                  />
+                  <output>{Math.round(glitchIntensity * 100)}%</output>
+                </label>
+                <button
+                  type="button"
+                  onClick={mutateGlitch}
+                  disabled={!photo || glitchEffect === "none"}
+                >
+                  MUTATE PATTERN
+                </button>
+                <code>SEED:{glitchSeed.toString(16).padStart(8, "0").toUpperCase()}</code>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="mobile-next"
+              onClick={() => selectMobilePanel("labels")}
+            >
+              Next: labels
+            </button>
           </section>
         </section>
 
-        <aside className="control-rail">
-          <section aria-labelledby="labels-heading">
+        <aside className="control-rail" data-mobile-panel-active={mobilePanel}>
+          <section
+            id="mobile-panel-labels"
+            className="mobile-workflow-panel"
+            aria-labelledby="labels-heading"
+            data-mobile-panel="labels"
+            data-mobile-active={mobilePanel === "labels"}
+          >
             <div className="rail-heading">
               <span data-step="02">2</span>
               <div>
@@ -1436,9 +1489,22 @@ export default function App() {
                   : "Each tile prints in the media feed direction."}
               </p>
             </fieldset>
+            <button
+              type="button"
+              className="mobile-next"
+              onClick={() => selectMobilePanel("tone")}
+            >
+              Next: tone
+            </button>
           </section>
 
-          <section aria-labelledby="look-heading">
+          <section
+            id="mobile-panel-tone"
+            className="mobile-workflow-panel"
+            aria-labelledby="look-heading"
+            data-mobile-panel="tone"
+            data-mobile-active={mobilePanel === "tone"}
+          >
             <div className="rail-heading">
               <span data-step="03">3</span>
               <div>
@@ -1498,9 +1564,22 @@ export default function App() {
             >
               Thermal preview
             </button>
+            <button
+              type="button"
+              className="mobile-next"
+              onClick={() => selectMobilePanel("print")}
+            >
+              Next: print
+            </button>
           </section>
 
-          <section aria-labelledby="print-heading">
+          <section
+            id="mobile-panel-print"
+            className="mobile-workflow-panel"
+            aria-labelledby="print-heading"
+            data-mobile-panel="print"
+            data-mobile-active={mobilePanel === "print"}
+          >
             <div className="rail-heading">
               <span data-step="04">4</span>
               <div>
@@ -1579,6 +1658,28 @@ export default function App() {
           )}
         </aside>
       </main>
+
+      <nav className="mobile-workflow-nav" aria-label="Editing steps">
+        {(
+          [
+            ["photo", "01", "Photo"],
+            ["labels", "02", "Labels"],
+            ["tone", "03", "Tone"],
+            ["print", "04", "Print"],
+          ] as const
+        ).map(([panel, number, label]) => (
+          <button
+            type="button"
+            key={panel}
+            aria-pressed={mobilePanel === panel}
+            aria-controls={`mobile-panel-${panel}`}
+            onClick={() => selectMobilePanel(panel)}
+          >
+            <span>{number}</span>
+            {label}
+          </button>
+        ))}
+      </nav>
 
       {cameraOpen ? (
         <CameraDialog
