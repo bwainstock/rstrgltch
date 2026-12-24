@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  applyLuminanceLevels,
-  calculateAutoLevels,
-} from "./thermalPhoto";
+import { calculateAutoLevels } from "./levels";
 
 function grayscalePixels(values: number[]): Uint8ClampedArray {
   const pixels = new Uint8ClampedArray(values.length * 4);
@@ -36,14 +33,5 @@ describe("thermal photo auto levels", () => {
       blackPoint: 0,
       whitePoint: 255,
     });
-  });
-
-  it("maps analyzed tones to the full monochrome range", () => {
-    const pixels = grayscalePixels([50, 125, 200]);
-    applyLuminanceLevels(pixels, { blackPoint: 50, whitePoint: 200 });
-
-    expect(Array.from(pixels.filter((_, index) => index % 4 === 0))).toEqual([
-      0, 128, 255,
-    ]);
   });
 });

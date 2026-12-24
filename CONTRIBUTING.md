@@ -12,8 +12,11 @@ Open `http://localhost:5199` in Chrome or Edge for Web Bluetooth.
 ## Checks
 
 ```bash
+npm run lint
 npm test
 npm run build
+npx playwright install chromium webkit   # first time only
+npm run test:e2e
 ```
 
 Physically print when changing output, media, orientation, raster, glitch

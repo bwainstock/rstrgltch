@@ -1,6 +1,9 @@
 export const DEFAULT_GRID_COLUMNS = 3;
 export const DEFAULT_GRID_ROWS = 3;
 export const MAX_GRID_DIMENSION = 5;
+export const MAX_OVERLAP_MM = 6;
+export const MIN_SCALE = 0.25;
+export const MAX_SCALE = 4;
 export const PRINT_DOTS_PER_MM = 203 / 25.4;
 
 export type TileOrientation = "as-fed" | "rotated";
@@ -24,11 +27,27 @@ export interface FrameSettings {
   scale: number;
 }
 
-export interface MosaicTile {
-  index: number;
-  row: number;
-  column: number;
-  destination: Rect;
+export interface MosaicLayout {
+  columns: number;
+  rows: number;
+  /** One assembled label, in printer dots. */
+  tile: Dimensions;
+  /** How far apart neighboring labels start, in dots. Smaller than the tile when they overlap. */
+  step: Dimensions;
+  /** The whole assembled picture, in printer dots. */
+  total: Dimensions;
+  /** The whole assembled picture, in millimeters. */
+  totalMm: Dimensions;
+  orientation: TileOrientation;
+}
+
+export interface MosaicOptions {
+  mediaWidthMm: number;
+  mediaHeightMm: number;
+  columns: number;
+  rows: number;
+  orientation: MosaicOrientation;
+  overlapMm: number;
 }
 
 function clamp(value: number, minimum: number, maximum: number): number {
@@ -108,7 +127,7 @@ export function calculateImagePlacement(
       ? Math.min(widthScale, heightScale)
       : Math.max(widthScale, heightScale);
   const manualScale = Number.isFinite(settings.scale)
-    ? clamp(settings.scale, 0.25, 4)
+    ? clamp(settings.scale, MIN_SCALE, MAX_SCALE)
     : 1;
   const width = sourceWidth * baseScale * manualScale;
   const height = sourceHeight * baseScale * manualScale;
@@ -137,65 +156,116 @@ export function focusForImagePosition(
     : clamp(position / travel, 0, 1);
 }
 
-export function scaleFromHandleDrag(
-  initialScale: number,
-  deltaX: number,
-  deltaY: number,
-  directionX: -1 | 1,
-  directionY: -1 | 1,
-  targetWidth: number,
-  targetHeight: number,
-): number {
-  requirePositive(initialScale, "Initial scale");
-  requirePositive(targetWidth, "Target width");
-  requirePositive(targetHeight, "Target height");
-  const outwardDistance =
-    (deltaX * directionX + deltaY * directionY) / 2;
-  const sensitivity = Math.max(
-    80,
-    Math.min(targetWidth, targetHeight) * 0.7,
+/** Zoom while keeping the same part of the photo under (anchorX, anchorY). */
+export function zoomFrame(
+  frame: FrameSettings,
+  source: Dimensions,
+  target: Dimensions,
+  factor: number,
+  anchorX: number,
+  anchorY: number,
+): FrameSettings {
+  const before = calculateImagePlacement(
+    source.width,
+    source.height,
+    target.width,
+    target.height,
+    frame,
   );
-  return clamp(
-    initialScale * Math.exp(outwardDistance / sensitivity),
-    0.25,
-    4,
-  );
+  const scale = clamp(frame.scale * factor, MIN_SCALE, MAX_SCALE);
+  const ratio = scale / frame.scale;
+  const width = before.width * ratio;
+  const height = before.height * ratio;
+  return {
+    ...frame,
+    scale,
+    focusX: focusForImagePosition(
+      anchorX - (anchorX - before.x) * ratio,
+      target.width,
+      width,
+      frame.focusX,
+    ),
+    focusY: focusForImagePosition(
+      anchorY - (anchorY - before.y) * ratio,
+      target.height,
+      height,
+      frame.focusY,
+    ),
+  };
 }
 
-export function createMosaicTiles(
-  sourceWidth: number,
-  sourceHeight: number,
-  tileWidth: number,
-  tileHeight: number,
-  settings: FrameSettings,
-  columns = DEFAULT_GRID_COLUMNS,
-  rows = DEFAULT_GRID_ROWS,
-): MosaicTile[] {
-  requirePositive(tileWidth, "Tile width");
-  requirePositive(tileHeight, "Tile height");
+/** Move the photo by a distance measured in the target's own units. */
+export function panFrame(
+  frame: FrameSettings,
+  source: Dimensions,
+  target: Dimensions,
+  deltaX: number,
+  deltaY: number,
+): FrameSettings {
+  const placement = calculateImagePlacement(
+    source.width,
+    source.height,
+    target.width,
+    target.height,
+    frame,
+  );
+  return {
+    ...frame,
+    focusX: focusForImagePosition(
+      placement.x + deltaX,
+      target.width,
+      placement.width,
+      frame.focusX,
+    ),
+    focusY: focusForImagePosition(
+      placement.y + deltaY,
+      target.height,
+      placement.height,
+      frame.focusY,
+    ),
+  };
+}
+
+export function createMosaicLayout(options: MosaicOptions): MosaicLayout {
+  const { mediaWidthMm, mediaHeightMm, columns, rows } = options;
   requireGridDimension(columns, "Grid columns");
   requireGridDimension(rows, "Grid rows");
-  const placement = calculateImagePlacement(
-    sourceWidth,
-    sourceHeight,
-    tileWidth * columns,
-    tileHeight * rows,
-    settings,
+  const orientation = tileOrientationForMosaic(
+    mediaWidthMm,
+    mediaHeightMm,
+    options.orientation,
   );
+  const design = designDimensions(mediaWidthMm, mediaHeightMm, orientation);
+  const tile = printDimensions(design.width, design.height);
+  const overlap = Math.round(
+    clamp(options.overlapMm, 0, MAX_OVERLAP_MM) * PRINT_DOTS_PER_MM,
+  );
+  const step = { width: tile.width - overlap, height: tile.height - overlap };
+  const total = {
+    width: tile.width + step.width * (columns - 1),
+    height: tile.height + step.height * (rows - 1),
+  };
+  return {
+    columns,
+    rows,
+    tile,
+    step,
+    total,
+    totalMm: {
+      width: total.width / PRINT_DOTS_PER_MM,
+      height: total.height / PRINT_DOTS_PER_MM,
+    },
+    orientation,
+  };
+}
 
-  return Array.from({ length: columns * rows }, (_, index) => {
-    const row = Math.floor(index / columns);
-    const column = index % columns;
-    return {
-      index,
-      row,
-      column,
-      destination: {
-        x: placement.x - column * tileWidth,
-        y: placement.y - row * tileHeight,
-        width: placement.width,
-        height: placement.height,
-      },
-    };
-  });
+/** Where a label starts within the assembled picture. Index 0 is top left. */
+export function tileOrigin(
+  layout: MosaicLayout,
+  index: number,
+): { x: number; y: number } {
+  return {
+    x: (index % layout.columns) * layout.step.width,
+    y: Math.floor(index / layout.columns) * layout.step.height,
+  };
 }
