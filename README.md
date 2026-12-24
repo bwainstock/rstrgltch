@@ -6,6 +6,7 @@ PL70e-BT. It runs entirely in the browser. Photos are never uploaded.
 - Take, choose, drop, or paste a photo. Drag to move it, pinch or scroll to zoom.
 - Stack eight glitches, from VHS tracking to ASCII art.
 - See color and print side by side while you edit, or zoom in to the printer dots.
+- Use 4×6, 4×3, or 2×2 inch labels.
 - Print 1×1 to 5×5 labels over Bluetooth. Skip, stop, resume, or reprint any label.
 - Save the labels as a PDF with the same dots, or save the color picture.
 

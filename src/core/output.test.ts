@@ -146,6 +146,8 @@ describe("saved settings", () => {
     const defaults = { tone: DEFAULT_EDIT.tone, sheet: DEFAULT_EDIT.sheet };
     expect(restoreSettings(null)).toEqual(defaults);
     expect(restoreSettings({ sheet: { columns: "9", labelId: "nope" } })).toEqual(defaults);
+    // A size that older versions offered.
+    expect(restoreSettings({ sheet: { labelId: "4x2" } })).toEqual(defaults);
   });
 
   it("pulls out-of-range numbers back into range", () => {

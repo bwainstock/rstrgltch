@@ -92,13 +92,15 @@ export function LabelsPanel({ edit, layout, change }: LabelsPanelProps) {
             maximum={MAX_GRID_DIMENSION}
             onChange={(rows) => set("grid", { rows })}
           />
-          <Choice
-            label="Label direction"
-            hideLabel
-            value={sheet.orientation}
-            options={ORIENTATIONS}
-            onChange={(orientation) => set("orientation", { orientation })}
-          />
+          {layout.tile.width === layout.tile.height ? null : (
+            <Choice
+              label="Label direction"
+              hideLabel
+              value={sheet.orientation}
+              options={ORIENTATIONS}
+              onChange={(orientation) => set("orientation", { orientation })}
+            />
+          )}
         </div>
       </div>
       <p className="readout" role="status">

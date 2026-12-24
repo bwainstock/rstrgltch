@@ -91,7 +91,9 @@ export function tileOrientationForMosaic(
 ): TileOrientation {
   requirePositive(mediaWidthMm, "Media width");
   requirePositive(mediaHeightMm, "Media height");
-  const mediaIsPortrait = mediaHeightMm >= mediaWidthMm;
+  // Turning a square label changes nothing but the direction it prints in.
+  if (mediaWidthMm === mediaHeightMm) return "as-fed";
+  const mediaIsPortrait = mediaHeightMm > mediaWidthMm;
   const mosaicIsPortrait = orientation === "portrait";
   return mediaIsPortrait === mosaicIsPortrait ? "as-fed" : "rotated";
 }
