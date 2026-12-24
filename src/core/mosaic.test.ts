@@ -154,4 +154,9 @@ describe("physical tile output", () => {
     expect(tileOrientationForMosaic(101.6, 76.2, "landscape")).toBe("as-fed");
     expect(tileOrientationForMosaic(101.6, 76.2, "portrait")).toBe("rotated");
   });
+
+  it("never turns square labels", () => {
+    expect(tileOrientationForMosaic(50.8, 50.8, "portrait")).toBe("as-fed");
+    expect(tileOrientationForMosaic(50.8, 50.8, "landscape")).toBe("as-fed");
+  });
 });

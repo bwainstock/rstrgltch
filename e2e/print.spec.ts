@@ -32,6 +32,29 @@ test("a tall photo on wide labels is turned to match the feed", async ({ page })
   expect([label.stride, label.height]).toEqual([102, 609]);
 });
 
+for (const [size, header, stride, height] of [
+  ["4x6", "SIZE 101.6 mm,152.4 mm", 102, 1218],
+  ["4x3", "SIZE 101.6 mm,76.2 mm", 102, 609],
+  ["2x2", "SIZE 50.8 mm,50.8 mm", 51, 406],
+] as const) {
+  test(`prints ${size} labels at their real size`, async ({ page }) => {
+    await loadTestPhoto(page);
+    await tool(page, "Labels").click();
+    await page.getByLabel("Label in the printer").selectOption(size);
+    await expect(page.getByText("Wide", { exact: true })).toHaveCount(size === "2x2" ? 0 : 1);
+    await tool(page, "Print").click();
+    await page.getByRole("button", { name: "Connect printer" }).click();
+    await page.getByRole("button", { name: "Print 9 labels" }).click();
+    await expect(page.getByText("All 9 labels sent to the printer.")).toBeVisible();
+    const labels = await readPrintedLabels(page);
+    expect(labels).toHaveLength(9);
+    for (const label of labels) {
+      expect(label.header).toContain(`${header}\r\n`);
+      expect([label.stride, label.height]).toEqual([stride, height]);
+    }
+  });
+}
+
 test("after losing the printer, only the missing labels are printed again", async ({
   page,
 }) => {
