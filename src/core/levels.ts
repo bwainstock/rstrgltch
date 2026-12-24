@@ -55,24 +55,3 @@ export function calculateAutoLevels(
     ? { blackPoint: 0, whitePoint: 255 }
     : { blackPoint, whitePoint };
 }
-
-export function applyLuminanceLevels(
-  pixels: Uint8ClampedArray,
-  levels: LuminanceLevels,
-): void {
-  const range = Math.max(1, levels.whitePoint - levels.blackPoint);
-
-  for (let offset = 0; offset < pixels.length; offset += 4) {
-    const value = luminance(
-      pixels[offset],
-      pixels[offset + 1],
-      pixels[offset + 2],
-    );
-    const normalized = Math.round(
-      Math.min(255, Math.max(0, ((value - levels.blackPoint) * 255) / range)),
-    );
-    pixels[offset] = normalized;
-    pixels[offset + 1] = normalized;
-    pixels[offset + 2] = normalized;
-  }
-}

@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   calculateImagePlacement,
-  createMosaicTiles,
+  createMosaicLayout,
   designDimensions,
   focusForImagePosition,
   printDimensions,
-  scaleFromHandleDrag,
+  panFrame,
   tileOrientationForMosaic,
+  tileOrigin,
+  zoomFrame,
 } from "./mosaic";
 
 const fill = { mode: "fill" as const, focusX: 0.5, focusY: 0.5, scale: 1 };
@@ -62,51 +64,36 @@ describe("mosaic framing", () => {
       height: 300,
     });
   });
+});
 
-  it("creates default 3x3 row-major tile-relative placements", () => {
-    const tiles = createMosaicTiles(900, 600, 300, 200, fill);
+describe("mosaic layout", () => {
+  const label = {
+    mediaWidthMm: 101.6,
+    mediaHeightMm: 76.2,
+    columns: 3,
+    rows: 2,
+    orientation: "landscape" as const,
+    overlapMm: 0,
+  };
 
-    expect(tiles).toHaveLength(9);
-    expect(tiles[0]).toMatchObject({
-      index: 0,
-      row: 0,
-      column: 0,
-      destination: { x: 0, y: 0, width: 900, height: 600 },
-    });
-    expect(tiles[4]).toMatchObject({
-      index: 4,
-      row: 1,
-      column: 1,
-      destination: { x: -300, y: -200, width: 900, height: 600 },
-    });
-    expect(tiles[8]).toMatchObject({
-      index: 8,
-      row: 2,
-      column: 2,
-      destination: { x: -600, y: -400, width: 900, height: 600 },
-    });
+  it("places labels edge to edge, left to right and top to bottom", () => {
+    const layout = createMosaicLayout(label);
+    expect(layout.total).toEqual({ width: 812 * 3, height: 609 * 2 });
+    expect(tileOrigin(layout, 0)).toEqual({ x: 0, y: 0 });
+    expect(tileOrigin(layout, 2)).toEqual({ x: 1624, y: 0 });
+    expect(tileOrigin(layout, 3)).toEqual({ x: 0, y: 609 });
   });
 
-  it("supports rectangular grids up to 5x5", () => {
-    const tiles = createMosaicTiles(1000, 400, 200, 200, fill, 5, 2);
-
-    expect(tiles).toHaveLength(10);
-    expect(tiles[4]).toMatchObject({
-      row: 0,
-      column: 4,
-      destination: { x: -800, y: 0, width: 1000, height: 400 },
-    });
-    expect(tiles[5]).toMatchObject({
-      row: 1,
-      column: 0,
-      destination: { x: 0, y: -200, width: 1000, height: 400 },
-    });
+  it("moves labels closer together when they overlap", () => {
+    const layout = createMosaicLayout({ ...label, overlapMm: 2 });
+    expect(layout.step).toEqual({ width: 796, height: 593 });
+    expect(layout.total).toEqual({ width: 796 * 2 + 812, height: 593 + 609 });
   });
 
-  it("rejects grid dimensions above the configured maximum", () => {
-    expect(() =>
-      createMosaicTiles(900, 600, 300, 200, fill, 6, 3),
-    ).toThrow("Grid columns must be an integer from 1 to 5.");
+  it("rejects grid dimensions above the maximum", () => {
+    expect(() => createMosaicLayout({ ...label, columns: 6 })).toThrow(
+      "Grid columns must be an integer from 1 to 5.",
+    );
   });
 });
 
@@ -117,10 +104,28 @@ describe("direct photo transforms", () => {
     expect(focusForImagePosition(-100, 300, 400, 0.5)).toBe(1);
   });
 
-  it("scales outward and inward from any corner direction", () => {
-    expect(scaleFromHandleDrag(1, 70, 70, 1, 1, 400, 300)).toBeGreaterThan(1);
-    expect(scaleFromHandleDrag(1, -70, -70, 1, 1, 400, 300)).toBeLessThan(1);
-    expect(scaleFromHandleDrag(1, -70, -70, -1, -1, 400, 300)).toBeGreaterThan(1);
+  it("keeps the same spot under the cursor while zooming", () => {
+    const source = { width: 400, height: 300 };
+    const target = { width: 300, height: 300 };
+    const spot = { x: 100, y: 200 };
+    const before = calculateImagePlacement(400, 300, 300, 300, fill);
+    const zoomed = zoomFrame(fill, source, target, 2, spot.x, spot.y);
+    const after = calculateImagePlacement(400, 300, 300, 300, zoomed);
+    expect(zoomed.scale).toBe(2);
+    expect((spot.x - after.x) / after.width).toBeCloseTo(
+      (spot.x - before.x) / before.width,
+    );
+    expect((spot.y - after.y) / after.height).toBeCloseTo(
+      (spot.y - before.y) / before.height,
+    );
+  });
+
+  it("follows a drag and stops at the edge of the photo", () => {
+    const source = { width: 400, height: 300 };
+    const target = { width: 300, height: 300 };
+    const moved = panFrame(fill, source, target, 20, 0);
+    expect(calculateImagePlacement(400, 300, 300, 300, moved).x).toBeCloseTo(-30);
+    expect(panFrame(fill, source, target, 500, 0).focusX).toBe(0);
   });
 });
 

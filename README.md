@@ -1,38 +1,37 @@
-# RSTRGLTCH
+# rstrgltch
 
-A client-side photo mosaic printer for the Nelko PL70e-BT with a 1990s
-ANSI/NFO interface.
+Glitch a photo and print it big, across a grid of thermal labels, on a Nelko
+PL70e-BT. It runs entirely in the browser. Photos are never uploaded.
 
-Choose or capture a photo, configure a 1×1 through 5×5 label grid, position and
-scale it directly, optionally apply deterministic glitch effects, inspect the
-exact thermal output, and print each tile over Bluetooth.
+- Take, choose, drop, or paste a photo. Drag to move it, pinch or scroll to zoom.
+- Stack eight glitches, from VHS tracking to ASCII art.
+- See color and print side by side while you edit, or zoom in to the printer dots.
+- Print 1×1 to 5×5 labels over Bluetooth. Skip, stop, resume, or reprint any label.
+- Save the labels as a PDF with the same dots, or save the color picture.
 
-Photos never leave the browser.
+## Where printing works
+
+| Device                     | Browser                                                    |
+| -------------------------- | ---------------------------------------------------------- |
+| Mac, Windows PC, Android   | Chrome or Edge                                             |
+| iPhone and iPad            | [Bluefy](https://apps.apple.com/us/app/bluefy-web-ble-browser/id1492822055), or save a PDF from any browser |
+
+Safari has no Web Bluetooth, and neither does any browser on iOS built on it.
 
 ## Local development
 
-Requirements:
-
-- Node.js 22+
-- Chrome or Edge
-- A powered-on PL70e-BT for printing
+Requires Node.js 22 or later.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open `http://localhost:5199`.
-
-## Validation
-
-```bash
-npm test
-npm run build
-```
+Open `http://localhost:5199`. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for
+checks and [`AGENTS.md`](AGENTS.md) for the rules the code has to keep.
 
 ## Deployment
 
-Production is served at [rstrgltch.b4rry.net](https://rstrgltch.b4rry.net).
-Cloudflare Workers Builds deploys merges to `main`; see
+Production is [rstrgltch.b4rry.net](https://rstrgltch.b4rry.net). Cloudflare
+Workers Builds deploys merges to `main`; see
 [`docs/deployment.md`](docs/deployment.md).
